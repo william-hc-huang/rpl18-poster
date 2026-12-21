@@ -43,6 +43,10 @@
   th { color:var(--gray); font-weight:600; }
   td b { color:var(--teal); }
   ul { padding-left:20px; }
+  details { margin:18px 0 0; border:1px solid var(--line); border-radius:12px; padding:0 20px; }
+  summary { cursor:pointer; padding:14px 0; font-size:1.2rem; font-weight:600; color:var(--teal); }
+  details section:first-of-type { padding-top:12px; }
+  @media (max-width:760px) { .nums { grid-template-columns:1fr; } details { padding:0 14px; } }
   footer { margin-top:40px; padding:24px 0 40px; border-top:1px solid var(--line); color:var(--gray); font-size:.92rem; }
 </style>
 </head>
@@ -63,11 +67,44 @@
 
 <main class="wrap">
 
+  <section>
+    <h2>Video: similar prediction error, different cost for walking</h2>
+    <video autoplay muted loop playsinline controls preload="metadata" poster="media/walking_comparison_still.png">
+      <source src="media/walking_comparison.mp4" type="video/mp4">
+    </video>
+    <p class="muted">Joint friction ×2 and a 20 ms motor lag leave a similar relative calibration loss (0.587 vs 0.564),
+    yet the walking cost differs by about ten times (0.07 vs 0.74). Screening run: mean over 5 bases, one oracle seed;
+    each replay shows one illustrative episode.</p>
+  </section>
+
   <div class="tldr">
     <b>In short.</b> Tuning a simulator's parameters can make it replay the robot's motion better while its physics gets
     worse, and that can cost walking. Using a few held-out clips to pick the missing effect, then adding it back, restores
     both the parameters and the walking.
   </div>
+
+  <section id="more">
+    <h2>Experiments not on the poster</h2>
+    <table>
+      <tr><th>Question</th><th>Result</th></tr>
+      <tr><td>Does the full pipeline still work with noisy clips?</td>
+          <td>Softer ground ×2: the right effect is still chosen <b>25/25</b> at both noise levels; the walking gap left is
+          <b>2%</b> and <b>4%</b> (tuning only: 45% and 46%).</td></tr>
+      <tr><td>Is one joint fit with all candidate effects cheaper than the separate menu?</td>
+          <td>At equal total compute, one joint fit reaches <b>43/45</b> at 4× budget; the separate menu needs 16× for 43/45
+          (clean clips).</td></tr>
+      <tr><td>Would domain randomization be enough?</td>
+          <td>Softer ground ×2: two randomization settings score 14.96 and 14.70, versus <b>15.81</b> for our repair and
+          15.83 for the ideal controller.</td></tr>
+      <tr><td>What if the missing effect is not on the candidate list?</td>
+          <td>An unlisted command delay was labeled as motor lag, the closest candidate, in 15/15 targets.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <p><a class="btn" href="poster.pdf">Poster (PDF)</a></p>
+    <details>
+      <summary>Poster walkthrough</summary>
 
   <section>
     <h2>Setup</h2>
@@ -119,32 +156,7 @@
     </div>
   </section>
 
-  <section>
-    <h2>Video: similar prediction error, different cost for walking</h2>
-    <video controls preload="metadata" poster="media/walking_comparison_still.png">
-      <source src="media/walking_comparison.mp4" type="video/mp4">
-    </video>
-    <p class="muted">Joint friction ×2 and a 20 ms motor lag leave a similar relative calibration loss (0.587 vs 0.564),
-    yet the walking cost differs by about ten times (0.07 vs 0.74). Screening run: mean over 5 bases, one oracle seed;
-    each replay shows one illustrative episode.</p>
-  </section>
-
-  <section id="more">
-    <h2>Experiments not on the poster</h2>
-    <table>
-      <tr><th>Question</th><th>Result</th></tr>
-      <tr><td>Does the full pipeline still work with noisy clips?</td>
-          <td>Softer ground ×2: the right effect is still chosen <b>25/25</b> at both noise levels; the walking gap left is
-          <b>2%</b> and <b>4%</b> (tuning only: 45% and 46%).</td></tr>
-      <tr><td>Is one joint fit with all candidate effects cheaper than the separate menu?</td>
-          <td>At equal total compute, one joint fit reaches <b>43/45</b> at 4× budget; the separate menu needs 16× for 43/45
-          (clean clips).</td></tr>
-      <tr><td>Would domain randomization be enough?</td>
-          <td>Softer ground ×2: two randomization settings score 14.96 and 14.70, versus <b>15.81</b> for our repair and
-          15.83 for the ideal controller.</td></tr>
-      <tr><td>What if the missing effect is not on the candidate list?</td>
-          <td>An unlisted command delay was labeled as motor lag, the closest candidate, in 15/15 targets.</td></tr>
-    </table>
+    </details>
   </section>
 
   <section>
