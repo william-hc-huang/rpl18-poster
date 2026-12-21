@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Better Fit, Worse Walking · RPL Group 18</title>
+<meta name="description" content="A controlled sim-to-sim study on Unitree Go1: when robot calibration hides missing physics.">
+<style>
+  :root { --navy:#18283A; --teal:#00776E; --gray:#4B5F73; --line:#D3DDE7; --pale:#E4F3F0; --orange:#A9661C; --crim:#B03A5B; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--navy); line-height:1.6; background:#fff; }
+  header { background:var(--navy); color:#fff; padding:48px 20px 40px; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  header .wrap { padding:0; }
+  h1 { font-size:2.3rem; line-height:1.15; margin:0 0 6px; font-family:Georgia,"Times New Roman",serif; }
+  .sub { font-size:1.3rem; margin:0 0 14px; color:#DDE6EE; }
+  .meta { color:#B8C7D4; margin:2px 0; }
+  .meta b { color:#fff; font-weight:600; }
+  .btns { margin-top:22px; display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:10px 18px; border-radius:8px; background:var(--teal); color:#fff; text-decoration:none; font-weight:600; }
+  .btn.ghost { background:transparent; border:1.5px solid #7FA7C2; }
+  section { padding:40px 0 8px; }
+  h2 { font-size:1.6rem; margin:0 0 6px; padding-left:12px; border-left:6px solid var(--teal); }
+  h3 { font-size:1.15rem; margin:26px 0 6px; }
+  p { margin:8px 0; }
+  .muted { color:var(--gray); }
+  .tldr { background:var(--pale); border-radius:12px; padding:20px 24px; margin:30px 0 0; font-size:1.1rem; }
+  .tldr b { color:var(--teal); }
+  figure { margin:18px 0; }
+  figure img, video { width:100%; height:auto; border:1px solid var(--line); border-radius:10px; display:block; }
+  figcaption { color:var(--gray); font-size:.95rem; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  @media (max-width:760px) { .grid { grid-template-columns:1fr; } h1 { font-size:1.8rem; } }
+  .tag { display:inline-block; font-weight:700; color:#fff; border-radius:6px; padding:1px 9px; margin-right:6px; font-size:.95rem; }
+  .tag.a { background:var(--navy); } .tag.b { background:var(--teal); }
+  .nums { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:16px; }
+  .num { background:var(--navy); color:#fff; border-radius:12px; padding:18px 22px; }
+  .num .big { font-size:2.1rem; font-weight:700; }
+  .num .big .from { color:#FFC861; } .num .big .to { color:#7FE0CF; }
+  .num small { color:#C9D4DE; display:block; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:.98rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--gray); font-weight:600; }
+  td b { color:var(--teal); }
+  ul { padding-left:20px; }
+  footer { margin-top:40px; padding:24px 0 40px; border-top:1px solid var(--line); color:var(--gray); font-size:.92rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <h1>Better Fit, Worse Walking</h1>
+    <p class="sub">When robot calibration hides missing physics: a controlled sim-to-sim study on Unitree Go1 in MuJoCo</p>
+    <p class="meta"><b>Mikhail Medvedev · Allen Hung · William Huang · Paul Huang · Chinnakrit Kritsaneepaiboon</b></p>
+    <p class="meta">National Taiwan University · Robot Perception and Learning 2026 · Group 18</p>
+    <div class="btns">
+      <a class="btn" href="poster.pdf">Poster (PDF)</a>
+      <a class="btn ghost" href="#more">Experiments not on the poster</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="tldr">
+    <b>In short.</b> Tuning a simulator's parameters can make it replay the robot's motion better while its physics gets
+    worse, and that can cost walking. Using a few held-out clips to pick the missing effect, then adding it back, restores
+    both the parameters and the walking.
+  </div>
+
+  <section>
+    <h2>Setup</h2>
+    <p>A legged robot learns to walk in simulation, so we calibrate the simulator from a few motion clips. We hide one
+    physical effect at a time from the training simulator: <b>motor lag</b> (in the motor), <b>joint friction</b> (in the joint),
+    or a <b>softer ground</b> (at the foot). Both worlds are simulators, so the true physics is always known.</p>
+    <p>We check two things:
+      <span class="tag a">A</span>Model fidelity: did calibration recover the right physics?
+      <span class="tag b">B</span>Control transfer: does the controller trained in it walk well on the target?</p>
+    <figure><img src="img/setup.png" alt="Target world and training simulator, with the two checks A and B"></figure>
+  </section>
+
+  <section>
+    <h2>The problem: what tuning alone gets wrong</h2>
+    <div class="grid">
+      <figure><img src="img/a1.png" alt="A1: better fit, wrong parameters">
+        <figcaption><span class="tag a">A1</span>All 270 fits beat the true parameters on the calibration clips, yet the
+        parameters are off by up to 77%. On held-out clips the wrong values still win 154/270.</figcaption></figure>
+      <figure><img src="img/b1.png" alt="B1: walking is lost in two ways">
+        <figcaption><span class="tag b">B1</span>Walking is lost in two ways: through tuning (compensation, joint friction)
+        or through the missing physics itself (softer ground, motor lag).</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>Our method</h2>
+    <p>Fit each candidate model (the 8 standard parameters, plus one candidate effect) on 5 clips with CMA-ES, keep the
+    one with the lowest error on 5 held-out clips, then train a PPO controller in it and test on the target (512 episodes).</p>
+    <figure><img src="img/method.png" alt="Method: fit each candidate, select, train and test"></figure>
+  </section>
+
+  <section>
+    <h2>The fix: after adding the chosen effect</h2>
+    <div class="grid">
+      <figure><img src="img/a2.png" alt="A2: right effect, right parameters">
+        <figcaption><span class="tag a">A2</span>The held-out clips pick the right effect in 43/45 targets, and all 8
+        parameters return to within 2% of the truth in 42/45.</figcaption></figure>
+      <figure><img src="img/b2.png" alt="B2: adding it back removes the loss">
+        <figcaption><span class="tag b">B2</span>Adding the effect back brings the walking gap close to zero. Softer
+        ground ×2 runs the full pipeline (chosen 25/25).</figcaption></figure>
+    </div>
+    <div class="nums">
+      <div class="num"><small>A · Model fidelity</small>
+        <div class="big"><span class="from">270/270</span> · <span class="to">42/45</span></div>
+        <small>fits beat the truth with wrong parameters · targets fixed within 2%</small></div>
+      <div class="num"><small>B · Control transfer (softer ground ×2)</small>
+        <div class="big"><span class="from">45%</span> → <span class="to">1%</span></div>
+        <small>walking gap left after tuning → after adding the effect back</small></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Video: similar prediction error, different cost for walking</h2>
+    <video controls preload="metadata" poster="media/walking_comparison_still.png">
+      <source src="media/walking_comparison.mp4" type="video/mp4">
+    </video>
+    <p class="muted">Joint friction ×2 and a 20 ms motor lag leave a similar relative calibration loss (0.587 vs 0.564),
+    yet the walking cost differs by about ten times (0.07 vs 0.74). Screening run: mean over 5 bases, one oracle seed;
+    each replay shows one illustrative episode.</p>
+  </section>
+
+  <section id="more">
+    <h2>Experiments not on the poster</h2>
+    <table>
+      <tr><th>Question</th><th>Result</th></tr>
+      <tr><td>Does the full pipeline still work with noisy clips?</td>
+          <td>Softer ground ×2: the right effect is still chosen <b>25/25</b> at both noise levels; the walking gap left is
+          <b>2%</b> and <b>4%</b> (tuning only: 45% and 46%).</td></tr>
+      <tr><td>Is one joint fit with all candidate effects cheaper than the separate menu?</td>
+          <td>At equal total compute, one joint fit reaches <b>43/45</b> at 4× budget; the separate menu needs 16× for 43/45
+          (clean clips).</td></tr>
+      <tr><td>Would domain randomization be enough?</td>
+          <td>Softer ground ×2: two randomization settings score 14.96 and 14.70, versus <b>15.81</b> for our repair and
+          15.83 for the ideal controller.</td></tr>
+      <tr><td>What if the missing effect is not on the candidate list?</td>
+          <td>An unlisted command delay was labeled as motor lag, the closest candidate, in 15/15 targets.</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <h2>Limits</h2>
+    <ul>
+      <li>Sim-to-sim only; no real-robot test yet.</li>
+      <li>Candidate effects are listed in advance, and one effect is hidden at a time.</li>
+      <li>For joint friction and motor lag, the effect was chosen correctly (5/5) and then supplied for controller training.</li>
+      <li>Weak effects are hard to identify from noisy clips.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Related work</h2>
+    <p class="muted">Calibrating a fixed physics model: SPI-Active (Sobanbabu et al., 2025), PACE (Bjelonic et al., 2026).
+    Task-driven simulator adaptation: AdaptSim (Ren et al., 2023), Dao &amp; Fern (2026).</p>
+  </section>
+
+  <footer>RPL 2026 · Group 18 · National Taiwan University. All results are from simulation (Unitree Go1, MuJoCo).</footer>
+</main>
+</body>
+</html>
