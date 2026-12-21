@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Better Fit, Worse Walking · RPL Group 18</title>
-<meta name="description" content="A controlled sim-to-sim study on Unitree Go1: when robot calibration hides missing physics.">
+<meta name="description" content="Better fit does not mean better walking. We find the physics a robot simulator is missing and add it back. A sim-to-sim study on Unitree Go1.">
+<meta property="og:title" content="Better Fit, Worse Walking">
+<meta property="og:description" content="Finding the physics a robot simulator is missing. RPL 2026, Group 18, National Taiwan University.">
+<meta property="og:image" content="https://william-hc-huang.github.io/rpl18-poster/media/walking_comparison_still.png">
 <style>
   :root { --navy:#18283A; --teal:#00776E; --gray:#4B5F73; --line:#D3DDE7; --pale:#E4F3F0; --orange:#A9661C; --crim:#B03A5B; }
   * { box-sizing:border-box; }
@@ -47,6 +50,13 @@
   summary { cursor:pointer; padding:14px 0; font-size:1.2rem; font-weight:600; color:var(--teal); }
   details section:first-of-type { padding-top:12px; }
   @media (max-width:760px) { .nums { grid-template-columns:1fr; } details { padding:0 14px; } }
+  .heat { table-layout:fixed; border-collapse:separate; border-spacing:3px; margin:6px 0 0; }
+  .heat th { padding:4px; font-size:.9rem; border:0; text-align:center; }
+  .heat th:first-child { width:34%; text-align:left; color:var(--navy); }
+  .heat td { border:0; text-align:center; font-weight:600; padding:7px 4px; border-radius:4px; }
+  .h1 { background:#E3F0EE; } .h2 { background:#BCDDD8; } .h3 { background:#86C0B8; }
+  .h4 { background:#2F8377; color:#fff; } .h5 { background:#00675F; color:#fff; }
+  .scroll { overflow-x:auto; }
   footer { margin-top:40px; padding:24px 0 40px; border-top:1px solid var(--line); color:var(--gray); font-size:.92rem; }
 </style>
 </head>
@@ -55,9 +65,9 @@
 <header>
   <div class="wrap">
     <h1>Better Fit, Worse Walking</h1>
-    <p class="sub">When robot calibration hides missing physics: a controlled sim-to-sim study on Unitree Go1 in MuJoCo</p>
-    <p class="meta"><b>Chinnakrit Kritsaneepaiboon · Allen Hung · William Huang · Paul Huang · Mikhail Medvedev</b></p>
-    <p class="meta">National Taiwan University · Robot Perception and Learning 2026 · Group 18</p>
+    <p class="sub">Finding the physics a robot simulator is missing: a controlled sim-to-sim study on Unitree Go1 in MuJoCo</p>
+    <p class="meta"><b>Allen Hung · Chinnakrit Kritsaneepaiboon · Mikhail Medvedev · Paul Huang · William Huang</b></p>
+    <p class="meta">National Taiwan University · Robot Perception and Learning 2026 · Group 18 · Authors listed alphabetically by first name</p>
     <div class="btns">
       <a class="btn" href="poster.pdf">Poster (PDF)</a>
       <a class="btn ghost" href="#more">Experiments not on the poster</a>
@@ -78,26 +88,55 @@
   </section>
 
   <div class="tldr">
-    <b>In short.</b> Tuning a simulator's parameters can make it replay the robot's motion better while its physics gets
-    worse, and that can cost walking. Using a few held-out clips to pick the missing effect, then adding it back, restores
-    both the parameters and the walking.
+    <b>In short.</b> Tuning a simulator can make it replay the robot's motion better while its parameters get worse, and
+    that can cost walking. So we do not stop at tuning. We add one effect that may be missing, tune again, and check whether
+    the error drops on held-out clips. If it does, we keep it. If not, we try the next one. Adding the right effect back
+    restores both the parameters and the walking.
   </div>
 
   <section id="more">
     <h2>Experiments not on the poster</h2>
+
+    <h3>Which effects does a quick fit miss?</h3>
+    <p>A quick fit starts from the already tuned values and uses about 1/3 of the compute. It finds the right effect in
+    <b>31/45</b> targets; the full fit finds it in <b>43/45</b>. The quick fit misses most when the effect is strong. We
+    think the tuned values have then drifted too far to come back, but we did not test this directly.</p>
+    <div class="grid">
+      <div><p class="muted">Quick fit: 31/45</p><table class="heat"><tr><th></th><th>weak</th><th>medium</th><th>strong</th></tr><tr><th scope="row">Softer ground</th><td class="h4">4/5</td><td class="h5">5/5</td><td class="h4">4/5</td></tr><tr><th scope="row">Joint friction</th><td class="h4">4/5</td><td class="h4">4/5</td><td class="h1">1/5</td></tr><tr><th scope="row">Motor lag</th><td class="h4">4/5</td><td class="h3">3/5</td><td class="h2">2/5</td></tr></table></div>
+      <div><p class="muted">Full fit: 43/45</p><table class="heat"><tr><th></th><th>weak</th><th>medium</th><th>strong</th></tr><tr><th scope="row">Softer ground</th><td class="h4">4/5</td><td class="h5">5/5</td><td class="h5">5/5</td></tr><tr><th scope="row">Joint friction</th><td class="h5">5/5</td><td class="h5">5/5</td><td class="h5">5/5</td></tr><tr><th scope="row">Motor lag</th><td class="h4">4/5</td><td class="h5">5/5</td><td class="h5">5/5</td></tr></table></div>
+    </div>
+    <p class="muted">Clean clips, 5 targets per cell. Weak / medium / strong: ground ×1.02 / ×1.05 / ×1.1, friction ×1.05 /
+    ×1.1 / ×1.3, lag 0.5 / 2 / 8 ms.</p>
+
+    <h3>Which effects are hard to find with noise?</h3>
+    <p>We add noise to the start state of each clip segment, at 0.3% and 1% of its typical size. Softer ground is the first to
+    suffer; motor lag is found every time.</p>
+    <div class="grid">
+      <div><table class="heat"><tr><th></th><th>clean</th><th>0.3%</th><th>1%</th></tr><tr><th scope="row">Softer ground ×1.05</th><td class="h5">5/5</td><td class="h2">2/5</td><td class="h3">3/5</td></tr><tr><th scope="row">Joint friction ×1.1</th><td class="h5">5/5</td><td class="h5">5/5</td><td class="h3">3/5</td></tr><tr><th scope="row">Motor lag 2 ms</th><td class="h5">5/5</td><td class="h5">5/5</td><td class="h5">5/5</td></tr></table></div>
+    </div>
+    <p class="muted">Medium effects, 5 targets per cell. The stronger softer ground ×2 was still found 25/25 at both noise
+    levels, in a separate test with a larger search budget.</p>
+
+    <h3>Why not tune all 11 parameters at once?</h3>
+    <p>With clean clips that works, and it is cheaper. With 1% noise it finds fewer effects.</p>
+    <div class="scroll"><table>
+      <tr><th>Right effect found</th><th>1×</th><th>2×</th><th>4×</th><th>8×</th><th>16×</th><th>16×, 0.3% noise</th><th>16×, 1% noise</th></tr>
+      <tr><td>All 11 at once</td><td>33/45</td><td>41/45</td><td>43/45</td><td>45/45</td><td>45/45</td><td>13/15</td><td>6/15</td></tr>
+      <tr><td>One effect at a time (ours)</td><td>17/45</td><td>34/45</td><td>39/45</td><td>41/45</td><td>43/45</td><td>12/15</td><td><b>11/15</b></td></tr>
+    </table></div>
+    <p class="muted">1× to 16× is the total simulation budget, the same for both rows. One search run per target, so small
+    differences are not conclusive.</p>
+
+    <h3>Two more questions</h3>
     <table>
       <tr><th>Question</th><th>Result</th></tr>
-      <tr><td>Does the full pipeline still work with noisy clips?</td>
-          <td>Softer ground ×2: the right effect is still chosen <b>25/25</b> at both noise levels; the walking gap left is
-          <b>2%</b> and <b>4%</b> (tuning only: 45% and 46%).</td></tr>
-      <tr><td>Is one joint fit with all candidate effects cheaper than the separate menu?</td>
-          <td>At equal total compute, one joint fit reaches <b>43/45</b> at 4× budget; the separate menu needs 16× for 43/45
-          (clean clips).</td></tr>
       <tr><td>Would domain randomization be enough?</td>
-          <td>Softer ground ×2: two randomization settings score 14.96 and 14.70, versus <b>15.81</b> for our repair and
-          15.83 for the ideal controller.</td></tr>
-      <tr><td>What if the missing effect is not on the candidate list?</td>
-          <td>An unlisted command delay was labeled as motor lag, the closest candidate, in 15/15 targets.</td></tr>
+          <td>Softer ground ×2: two randomization settings score 14.96 and 14.70. Tuning only scores 15.25, our repair
+          <b>15.81</b>, and the ideal controller 15.82.</td></tr>
+      <tr><td>What if the missing effect is not on the list?</td>
+          <td>We hid a command delay that was not a candidate. The search picked motor lag, the closest one, in 15/15 targets.
+          But the error stayed high: median <b>0.14</b>, versus about 0 when the effect is on the list. This only
+          works with clean clips.</td></tr>
     </table>
   </section>
 
@@ -118,41 +157,52 @@
   </section>
 
   <section>
-    <h2>The problem: what tuning alone gets wrong</h2>
+    <h2>The problem</h2>
     <div class="grid">
       <figure><img src="img/a1.png" alt="A1: better fit, wrong parameters">
-        <figcaption><span class="tag a">A1</span>All 270 fits beat the true parameters on the calibration clips, yet the
-        parameters are off by up to 77%. On held-out clips the wrong values still win 154/270.</figcaption></figure>
+        <figcaption><span class="tag a">A1</span>With one effect missing, all 270 fits replay the calibration clips better than
+        the true parameters do, yet they are off by up to 77%. On held-out clips the wrong values still win 154/270.</figcaption></figure>
       <figure><img src="img/b1.png" alt="B1: walking is lost in two ways">
-        <figcaption><span class="tag b">B1</span>Walking is lost in two ways: through tuning (compensation, joint friction)
-        or through the missing physics itself (softer ground, motor lag).</figcaption></figure>
+        <figcaption><span class="tag b">B1</span>Walking gap: 0% is the ideal controller, 100% is uncalibrated. For softer ground
+        and motor lag the missing physics itself costs most. For joint friction the tuning does.</figcaption></figure>
     </div>
   </section>
 
   <section>
-    <h2>Our method</h2>
-    <p>Fit each candidate model (the 8 standard parameters, plus one candidate effect) on 5 clips with CMA-ES, keep the
-    one with the lowest error on 5 held-out clips, then train a PPO controller in it and test on the target (512 episodes).</p>
-    <figure><img src="img/method.png" alt="Method: fit each candidate, select, train and test"></figure>
+    <h2>Our proposal</h2>
+    <p>Add one effect that may be missing, tune again on 5 clips, and check the error on 5 held-out clips. Keep the candidate
+    with the lowest error, train a PPO controller in it, and test on the target (512 episodes). The list is open: a new
+    candidate is one more fit.</p>
+    <figure><img src="img/method.png" alt="Our proposal: add one effect, check whether the held-out error drops, then train and test"></figure>
   </section>
 
   <section>
-    <h2>The fix: after adding the chosen effect</h2>
+    <h2>The fix</h2>
     <div class="grid">
-      <figure><img src="img/a2.png" alt="A2: right effect, right parameters">
-        <figcaption><span class="tag a">A2</span>The held-out clips pick the right effect in 43/45 targets, and all 8
-        parameters return to within 2% of the truth in 42/45.</figcaption></figure>
+      <figure><img src="img/a2.png" alt="A2: the search finds the missing effect">
+        <figcaption><span class="tag a">A2</span>The search finds the right effect in 43/45 targets, and all 8 parameters return
+        to within 2% of the truth in 42/45.</figcaption></figure>
       <figure><img src="img/b2.png" alt="B2: adding it back removes the loss">
-        <figcaption><span class="tag b">B2</span>Adding the effect back brings the walking gap close to zero. Softer
-        ground ×2 runs the full pipeline (chosen 25/25).</figcaption></figure>
+        <figcaption><span class="tag b">B2</span>Softer ground ×2 and joint friction ×1.5 run the full pipeline automatically
+        (chosen 25/25 and 5/5). Motor lag 8 ms was also chosen 5/5, but its controllers were trained on a separate fit.</figcaption></figure>
     </div>
     <div class="nums">
       <div class="num"><small>A · Model fidelity</small>
-        <div class="big"><span class="from">270/270</span> · <span class="to">42/45</span></div>
-        <small>fits beat the truth with wrong parameters · targets fixed within 2%</small></div>
+        <div class="big"><span class="from">270/270</span> · <span class="to">43/45</span></div>
+        <small>better fits with wrong parameters · missing effects found by our check</small></div>
       <div class="num"><small>B · Control transfer (softer ground ×2)</small>
         <div class="big"><span class="from">45%</span> → <span class="to">1%</span></div>
-        <small>walking gap left after tuning → after adding the effect back</small></div>
+        <small>walking gap after tuning → after adding the effect back</small></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Ablation and robustness</h2>
+    <div class="grid">
+      <figure><img src="img/ablation.png" alt="Strong effects need a full fit, not a quick one">
+        <figcaption>Strong effects need a full fit: 15/15, against 7/15 for a quick one.</figcaption></figure>
+      <figure><img src="img/robustness.png" alt="Noise makes finding harder; softer ground x2 still recovers">
+        <figcaption>Noise makes medium effects harder to find. Softer ground ×2 still recovers.</figcaption></figure>
     </div>
   </section>
 
@@ -164,8 +214,11 @@
     <ul>
       <li>Sim-to-sim only; no real-robot test yet.</li>
       <li>Candidate effects are listed in advance, and one effect is hidden at a time.</li>
-      <li>For joint friction and motor lag, the effect was chosen correctly (5/5) and then supplied for controller training.</li>
-      <li>Weak effects are hard to identify from noisy clips.</li>
+      <li>Motor lag 8 ms: the search chose the right effect (5/5), but the controllers were trained on a separate fit that
+      already had lag.</li>
+      <li>There is no fixed threshold for "the error dropped". We keep the candidate with the lowest held-out error.</li>
+      <li>With noisy clips, medium effects are found in 12/15 (0.3%) and 11/15 (1%) targets, and an unlisted effect can no longer
+      be spotted. Walking with noisy clips was tested only on softer ground ×2.</li>
     </ul>
   </section>
 
