@@ -57,6 +57,8 @@
   .h1 { background:#E3F0EE; } .h2 { background:#BCDDD8; } .h3 { background:#86C0B8; }
   .h4 { background:#2F8377; color:#fff; } .h5 { background:#00675F; color:#fff; }
   .scroll { overflow-x:auto; }
+  .hint { display:none; }
+  @media (max-width:760px) { .wide { overflow-x:auto; } .wide img { width:860px; max-width:none; } .hint { display:block; } }
   footer { margin-top:40px; padding:24px 0 40px; border-top:1px solid var(--line); color:var(--gray); font-size:.92rem; }
 </style>
 </head>
@@ -173,7 +175,8 @@
     <p>Add one effect that may be missing, tune again on 5 clips, and check the error on 5 held-out clips. Keep the candidate
     with the lowest error, train a PPO controller in it, and test on the target (512 episodes). The list is open: a new
     candidate is one more fit.</p>
-    <figure><img src="img/method.png" alt="Our proposal: add one effect, check whether the held-out error drops, then train and test"></figure>
+    <p class="hint muted">Swipe the figure sideways to see all three steps.</p>
+    <figure class="wide"><img src="img/method.png" alt="Our proposal: add one effect, check whether the held-out error drops, then train and test"></figure>
   </section>
 
   <section>
