@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which Sim-to-Real Mismatches Cost a Robot Its Task? · RPL Group 18</title>
+<style>
+  :root { --navy:#18283A; --teal:#00776E; --gray:#4B5F73; --line:#D3DDE7; --pale:#E4F3F0;
+          --gain:#C44E52; --load:#4C72B0; --damp:#DD8452; --rot:#55A868; --fric:#8C8C8C; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:var(--navy); line-height:1.6; background:#fff; }
+  header { background:var(--navy); color:#fff; padding:48px 20px 40px; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  header .wrap { padding:0; }
+  h1 { font-size:2.3rem; line-height:1.15; margin:0 0 6px; font-family:Georgia,"Times New Roman",serif; }
+  .sub { font-size:1.3rem; margin:0 0 14px; color:#DDE6EE; }
+  .meta { color:#B8C7D4; margin:2px 0; }
+  .meta b { color:#fff; font-weight:600; }
+  .btns { margin-top:22px; display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:10px 18px; border-radius:8px; background:var(--teal); color:#fff; text-decoration:none; font-weight:600; }
+  .btn.ghost { background:transparent; border:1.5px solid #7FA7C2; }
+  section { padding:40px 0 8px; }
+  h2 { font-size:1.6rem; margin:0 0 6px; padding-left:12px; border-left:6px solid var(--teal); }
+  h3 { font-size:1.15rem; margin:26px 0 6px; }
+  p { margin:8px 0; }
+  .muted { color:var(--gray); }
+  .tldr { background:var(--pale); border-radius:12px; padding:20px 24px; margin:30px 0 0; font-size:1.1rem; }
+  .tldr b { color:var(--teal); }
+  figure { margin:18px 0; }
+  figure img { width:100%; height:auto; border:1px solid var(--line); border-radius:10px; display:block; background:#fff; }
+  figure.plain img { border:0; border-radius:0; }
+  figcaption { color:var(--gray); font-size:.95rem; margin-top:6px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:22px; }
+  .card { border:1px solid var(--line); border-radius:12px; padding:16px 20px; }
+  .card h3 { margin:0 0 4px; }
+  .costly { color:var(--gain); } .free { color:var(--rot); }
+  .nums { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-top:16px; }
+  .num { background:var(--navy); color:#fff; border-radius:12px; padding:18px 22px; }
+  .num .big { font-size:2.1rem; font-weight:700; }
+  .num .big .from { color:#FFC861; } .num .big .to { color:#7FE0CF; }
+  .num small { color:#C9D4DE; display:block; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:.98rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--gray); font-weight:600; }
+  td b { color:var(--teal); }
+  td.n, th.n { text-align:right; font-variant-numeric:tabular-nums; }
+  ul, ol { padding-left:20px; }
+  details { margin:18px 0 0; border:1px solid var(--line); border-radius:12px; padding:0 20px; }
+  summary { cursor:pointer; padding:14px 0; font-size:1.2rem; font-weight:600; color:var(--teal); }
+  details section:first-of-type { padding-top:12px; }
+  .scroll { overflow-x:auto; }
+  /* horizontal bars */
+  .bars { margin:14px 0 4px; }
+  .bar { display:grid; grid-template-columns:190px 1fr 84px; gap:10px; align-items:center; margin:7px 0; }
+  .bar .lab { text-align:right; font-size:.98rem; }
+  .bar .track { display:flex; height:26px; border-radius:5px; overflow:hidden; background:#EEF2F6; }
+  .bar .seg { height:100%; color:#fff; font-size:.85rem; font-weight:600; display:flex; align-items:center; justify-content:center; white-space:nowrap; overflow:hidden; }
+  .bar .val { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .legend { display:flex; flex-wrap:wrap; gap:6px 18px; color:var(--gray); font-size:.93rem; margin:8px 0; }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
+  /* systems */
+  .systems { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-top:16px; }
+  .sys img { width:100%; aspect-ratio:4/3; object-fit:cover; border:1px solid var(--line); border-radius:10px; display:block; }
+  .sys .share { display:flex; height:10px; border-radius:3px; overflow:hidden; margin:8px 0 6px; }
+  .sys b { display:block; line-height:1.3; }
+  .sys span { color:var(--gray); font-size:.93rem; }
+  @media (max-width:760px) {
+    .grid, .nums { grid-template-columns:1fr; } h1 { font-size:1.8rem; } details { padding:0 14px; }
+    .systems { grid-template-columns:1fr 1fr; }
+    .bar { grid-template-columns:104px 1fr 70px; gap:8px; }
+    .bar .lab, .bar .val { font-size:.88rem; }
+    .wide { overflow-x:auto; } .wide img { width:860px; max-width:none; }
+  }
+  video { width:100%; height:auto; border:1px solid var(--line); border-radius:10px; display:block; background:#fff; }
+  .calc { border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-top:12px; }
+  .sliders label { display:grid; grid-template-columns:130px 1fr 64px; gap:12px; align-items:center; margin:6px 0; font-weight:600; }
+  .sliders input { width:100%; accent-color:var(--teal); }
+  .sliders output { text-align:right; font-variant-numeric:tabular-nums; font-weight:700; }
+  .presets { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .presets button { font:inherit; font-size:.93rem; padding:6px 12px; border-radius:8px; border:1.5px solid var(--line); background:#fff; color:var(--navy); cursor:pointer; }
+  .presets button:hover { border-color:var(--teal); color:var(--teal); }
+  @media (max-width:760px) { .sliders label { grid-template-columns:104px 1fr 52px; gap:8px; font-size:.9rem; } }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 26px; }
+  .tab { display:inline-block; padding:7px 16px; border-radius:999px; border:1.5px solid #7FA7C2; color:#DDE6EE; text-decoration:none; font-weight:600; font-size:.98rem; }
+  .tab.active { background:#fff; border-color:#fff; color:var(--navy); }
+  .tab:hover { border-color:#fff; color:#fff; } .tab.active:hover { color:var(--navy); }
+  footer { margin-top:40px; padding:24px 0 40px; border-top:1px solid var(--line); color:var(--gray); font-size:.92rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav class="tabs" aria-label="Posters">
+      <a class="tab" href="../index.html">Calibration study</a>
+      <a class="tab active" href="index.html" aria-current="page">Theory: which errors matter</a>
+    </nav>
+    <h1>Which Sim-to-Real Mismatches Cost a Robot Its Task?</h1>
+    <p class="sub">A torque-error rule for which simulator errors matter, tested in simulation on a quadruped, a humanoid, an arm and a two-arm hand-over</p>
+    <p class="meta"><b>Allen Hung · Chinnakrit Kritsaneepaiboon · Mikhail Medvedev · Paul Huang · William Huang</b></p>
+    <p class="meta">National Taiwan University · Robot Perception and Learning 2026 · Group 18 · Authors listed alphabetically by first name</p>
+    <div class="btns">
+      <a class="btn" href="poster.pdf">Poster (PDF)</a>
+      <a class="btn ghost" href="#try">Try the rule</a>
+      <a class="btn ghost" href="#more">Tests not on the poster</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="video">
+  <h2>Video: four wrong parameters cost nothing, one wrong parameter makes the robot fall</h2>
+  <figure>
+    <video controls muted loop playsinline preload="metadata" poster="video/free_vs_costly_poster.jpg">
+      <source src="video/free_vs_costly.mp4" type="video/mp4">
+    </video>
+    <figcaption>One policy, trained in the true simulator and not retrained, runs in three simulators. With gain, mass, damping and rotor inertia all 26% too low, the torque terms stay in proportion and it walks as before: mean return 20.1 against 20.1, falls in 0.6% of episodes in both. With the gain alone 26% too low it falls in 29% of episodes and the return drops to 13.6. Numbers are means over 512 evaluation episodes. The clip shows one illustrative episode, walking straight at 0.8 m/s; of 8 such episodes the gain-only robot fell in 3. Berkeley Humanoid with a 40 ms actuator delay.</figcaption>
+  </figure>
+</section>
+
+<div class="tldr" style="margin-top:34px"><b>In short.</b> A policy trained in simulation loses performance when the simulator's numbers are wrong. We give a rule for which wrong numbers cost the task: under joint position control, a parameter error costs in proportion to the joint-torque error it causes. The rule is computed in minutes from one trained policy, without retraining. On four simulated systems, the direction it predicts as most costly agrees with retrained policies at 0.93 to 0.99.</div>
+
+<section>
+  <h2>The problem</h2>
+  <p>Policies trained in simulation degrade on hardware. The two standard remedies both need to know which parameter errors matter. Domain randomization varies the simulator's parameters during training, with ranges tuned by hand. System identification fits the simulator to recordings, and is scored by how well it replays the motion, not by how well the task goes.</p>
+  <p><b>A better fit can perform worse.</b> A calibrated simulator absorbs an effect it does not model into its parameters. The two calibrated Go1 simulators below are about equally wrong in total (0.68 and 0.63). What differs is the direction of the error, and the task loss differs by three times.</p>
+  <div class="bars">
+    <div class="bar"><div class="lab">Soft floor ×1.2</div>
+      <div class="track"><div class="seg" style="width:76%;background:var(--rot)">76%</div><div class="seg" style="width:24%;background:var(--gain)"></div></div>
+      <div class="val">loss 0.09</div></div>
+    <div class="bar"><div class="lab">Joint friction ×1.5</div>
+      <div class="track"><div class="seg" style="width:18%;background:var(--rot)">18%</div><div class="seg" style="width:82%;background:var(--gain)"></div></div>
+      <div class="val" style="color:var(--gain)">loss 0.29</div></div>
+  </div>
+  <div class="legend"><span><i style="background:var(--rot)"></i>share of the error along the free direction</span><span><i style="background:var(--gain)"></i>costly part</span></div>
+</section>
+
+<section>
+  <h2>Key insight</h2>
+  <figure class="plain"><img src="img/fig_insight.png" alt="A matched parameter error costs the task in proportion to the joint-torque error it induces. Torque balance at one joint: motor torque equals load plus damping plus rotor inertia plus friction, and further terms."></figure>
+  <p>Under joint position control the policy acts through the joints. At each joint the torque the motor delivers equals what the motion needs: load, damping, rotor inertia, friction and so on. A <b>matched</b> error, in any actuator, joint or link parameter, is a wrong torque at the joint, where the policy also acts.</p>
+  <div class="grid" style="margin-top:14px">
+    <div class="card"><h3 class="costly">Costly</h3>Motor gain wrong against the largest torque of the task. The motor's push no longer matches what the motion needs.</div>
+    <div class="card"><h3 class="free">Free</h3>All terms wrong by the same factor. Both sides of the balance scale together, the motion is unchanged, and the task loses nothing. Only the ratios matter.</div>
+  </div>
+</section>
+
+<section>
+  <h2>Method: the torque-error rule</h2>
+  <p>The rule takes minutes and needs no retraining.</p>
+  <figure class="plain wide"><img src="img/fig_method.png" alt="Four steps: roll out one policy; perturb each parameter by 2 percent and record the joint-torque error; form the second-moment matrix W; take its top eigenvector, here 0.78 gain, minus 0.61 damping, minus 0.12 mass, 0.06 rotor."></figure>
+  <ol type="a">
+    <li><b>Roll out one policy</b> trained in the simulator.</li>
+    <li><b>Perturb each parameter by ±2%</b> and record how the joint torque changes on the same motion. This is the torque error per unit of parameter error.</li>
+    <li><b>Average the torque errors</b> into the matrix W = E[s sᵀ].</li>
+    <li><b>Take the top eigenvector of W.</b> It is the predicted most costly direction of parameter error. For the hand-over it is gain against damping.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Four simulated systems</h2>
+  <p>The coloured bar under each picture shows what the motor torque works against. On the first three systems it is mostly the robot's weight. On the hand-over it is mostly damping.</p>
+  <div class="systems">
+    <div class="sys"><img src="img/go1_206.jpg" alt="Unitree Go1 quadruped walking">
+      <div class="share"><div style="flex:4.15;background:var(--load)"></div><div style="flex:1.68;background:var(--damp)"></div><div style="flex:.94;background:var(--rot)"></div><div style="flex:.58;background:var(--fric)"></div></div>
+      <b>Unitree Go1</b><span>walking</span></div>
+    <div class="sys"><img src="img/humanoid_208.jpg" alt="Berkeley Humanoid walking">
+      <div class="share"><div style="flex:5.42;background:var(--load)"></div><div style="flex:2.62;background:var(--damp)"></div><div style="flex:.42;background:var(--rot)"></div><div style="flex:.51;background:var(--fric)"></div></div>
+      <b>Berkeley Humanoid</b><span>walking</span></div>
+    <div class="sys"><img src="img/panda_140.jpg" alt="Franka Panda arm reaching for a cube">
+      <div class="share"><div style="flex:22.1;background:var(--load)"></div><div style="flex:9.3;background:var(--damp)"></div><div style="flex:.9;background:var(--rot)"></div></div>
+      <b>Franka Panda</b><span>reaching</span></div>
+    <div class="sys"><img src="img/aloha_030.jpg" alt="Two ALOHA arms handing over a cube">
+      <div class="share"><div style="flex:2.13;background:var(--load)"></div><div style="flex:3.62;background:var(--damp)"></div><div style="flex:.48;background:var(--rot)"></div><div style="flex:.89;background:var(--fric)"></div></div>
+      <b>Two ALOHA arms</b><span>hand-over</span></div>
+  </div>
+  <div class="legend" style="margin-top:12px"><span><i style="background:var(--load)"></i>load (mass)</span><span><i style="background:var(--damp)"></i>damping</span><span><i style="background:var(--rot)"></i>rotor inertia</span><span><i style="background:var(--fric)"></i>Coulomb friction</span></div>
+</section>
+
+<section>
+  <h2>Result: the costly direction</h2>
+  <p>We retrained policies in many perturbed simulators and measured which direction of error costs the task most. The table compares that measured direction with the rule's prediction and with the usual guess, "gain against mass".</p>
+  <div class="scroll">
+  <table>
+    <tr><th>System</th><th class="n">Rule (cosine with measured)</th><th class="n">Naive guess</th><th class="n">Cost of scaling all four together</th></tr>
+    <tr><td>Go1</td><td class="n"><b>0.95</b></td><td class="n">0.95</td><td class="n">≈0</td></tr>
+    <tr><td>Humanoid *</td><td class="n"><b>0.93</b></td><td class="n">0.88</td><td class="n">2%</td></tr>
+    <tr><td>Panda arm *</td><td class="n">0.93</td><td class="n">0.94</td><td class="n">≈0</td></tr>
+    <tr><td>Two-arm hand-over *</td><td class="n"><b>0.99</b></td><td class="n">0.61</td><td class="n">6%</td></tr>
+  </table>
+  </div>
+  <p class="muted">Measured from 268 (Go1) or 44 retrained policies. The last column is the loss with all four parameters scaled together, relative to an equal gain error. * Prediction registered before any data. The Go1 data motivated the rule.</p>
+  <div class="nums">
+    <div class="num"><div class="big">0.93 to 0.99</div><small>agreement between the predicted and the measured most costly direction, on four systems</small></div>
+    <div class="num"><div class="big"><span class="to">0.99</span> vs <span class="from">0.61</span></div><small>rule against the naive guess on the hand-over, where damping and not weight is the largest torque</small></div>
+  </div>
+</section>
+
+<section>
+  <h2>Result: rule against the naive guess</h2>
+  <figure class="plain"><img src="img/fig_naive.png" alt="Components of the most costly direction on the hand-over for gain, damping, mass and rotor inertia. The rule, the evaluated and the retrained directions put the weight on gain against damping. The naive guess puts it on gain against mass."></figure>
+  <p>On the first three systems the naive guess is also right, because weight is the largest torque. The hand-over separates the two. The rule says gain against damping, and the retrained policies agree. The naive guess says gain against mass, and they do not.</p>
+  <p><b>Beyond four parameters.</b> With actuator delay, Coulomb friction and payload added on the hand-over (7 parameters), the rule still finds the direction (0.98) and ranks the simulators at 0.73, against 0.24 for weighting all errors equally. Those three errors cost too little on that task to test one by one. On the humanoid with a 40 ms actuator delay, where a delay error does cost, the rule predicted a delay error costs 0.23 of an equal gain error, and 0.21 was measured.</p>
+</section>
+
+<section>
+  <h2>Two uses</h2>
+  <h3>Score a calibration</h3>
+  <p>Rank correlation with the measured task loss of 160 calibrated Go1 simulators. Evaluating the reference policy in each simulator, with no retraining, ranks them as well as a model fitted to 268 retrained policies. Trajectory error, the usual score, does not.</p>
+  <div class="bars">
+    <div class="bar"><div class="lab"><b>Evaluate, no retraining</b></div><div class="track"><div class="seg" style="width:81%;background:var(--navy)"></div></div><div class="val">0.81</div></div>
+    <div class="bar"><div class="lab">Fitted to 268 policies</div><div class="track"><div class="seg" style="width:82%;background:#9FB3D1"></div></div><div class="val">0.82</div></div>
+    <div class="bar"><div class="lab">Parameter error</div><div class="track"><div class="seg" style="width:48%;background:var(--fric)"></div></div><div class="val">0.48</div></div>
+    <div class="bar"><div class="lab">Trajectory error</div><div class="track"><div class="seg" style="width:39%;background:var(--fric)"></div></div><div class="val">0.39</div></div>
+  </div>
+  <p class="muted">The ground truth is simulated, so this is a rehearsal tool: it needs a known truth. It holds where the policy degrades smoothly: 0.69 and 0.83 on the two arm tasks, and 0.50 on the humanoid, which falls.</p>
+
+  <h3>What to randomize</h3>
+  <p>The rule says the motor gain matters most. On the humanoid, randomizing the gain alone recovers <b style="color:var(--teal)">84%</b> of the benefit of randomizing all four separately. The benchmark default, which leaves the gain out, recovers 25%.</p>
+  <div class="scroll">
+  <table>
+    <tr><th>Training</th><th>Gain randomized</th><th>Others randomized</th><th class="n">Return gain</th><th class="n">Fall rate</th></tr>
+    <tr><td>None</td><td>no</td><td>no</td><td class="n">0</td><td class="n">12.9%</td></tr>
+    <tr><td>Benchmark default</td><td>no</td><td>yes</td><td class="n">0.30 ± 0.05</td><td class="n">12.9%</td></tr>
+    <tr><td>All four together</td><td colspan="2">one shared factor</td><td class="n">0.17 ± 0.05</td><td class="n">14.7%</td></tr>
+    <tr><td><b>Gain only (rule)</b></td><td>yes</td><td>no</td><td class="n">1.03 ± 0.16</td><td class="n">2.6%</td></tr>
+    <tr><td>All four separately</td><td>yes</td><td>yes</td><td class="n"><b>1.23 ± 0.18</b></td><td class="n"><b>0.9%</b></td></tr>
+  </table>
+  </div>
+  <p class="muted">116 perturbed robots, 2 seeds. Fall rate: robots on which the policy falls in over 10% of episodes.</p>
+</section>
+
+<section id="try">
+  <h2>Try it: which error costs more?</h2>
+  <p>Set how wrong each simulator parameter is. The bar shows the cost the rule predicts for the hand-over task, using the matrix W from step c above, relative to a gain error of 20% on its own.</p>
+  <div class="calc">
+    <div class="sliders">
+      <label><span style="color:var(--gain)">Motor gain</span><input type="range" min="-30" max="30" value="20" step="1" data-k="3"><output></output></label>
+      <label><span style="color:var(--load)">Link mass</span><input type="range" min="-30" max="30" value="0" step="1" data-k="0"><output></output></label>
+      <label><span style="color:var(--damp)">Joint damping</span><input type="range" min="-30" max="30" value="0" step="1" data-k="1"><output></output></label>
+      <label><span style="color:var(--rot)">Rotor inertia</span><input type="range" min="-30" max="30" value="0" step="1" data-k="2"><output></output></label>
+    </div>
+    <div class="presets">
+      <button type="button" data-p="20,0,0,0">Gain +20% only</button>
+      <button type="button" data-p="20,20,20,20">All four +20%</button>
+      <button type="button" data-p="20,0,-20,0">Gain +20%, damping −20%</button>
+      <button type="button" data-p="0,20,0,0">Mass +20% only</button>
+    </div>
+    <div class="bar" style="margin-top:16px"><div class="lab">Predicted cost</div>
+      <div class="track"><div class="seg" id="costbar" style="background:var(--gain);width:25%"></div></div>
+      <div class="val" id="costval">1.0×</div></div>
+    <p class="muted" id="costnote" style="margin-top:4px"></p>
+  </div>
+  <p class="muted">The rule predicts which errors cost more, not the size of the loss, so use the bar to compare errors with each other. Scaling all four together comes out at about 4% of the gain-only cost here, not exactly zero: the matrix is rounded to one decimal and Coulomb friction is not scaled with the four. The retrained policies measured 6%.</p>
+</section>
+
+<section>
+  <h2>How it would be used on a real robot</h2>
+  <p>You never know the true simulator. You start from a best guess, built from the design files and the motor datasheet, and the rule says where to spend effort.</p>
+  <div class="scroll">
+  <table>
+    <tr><th></th><th>Step</th><th>Where</th><th>Status</th></tr>
+    <tr><td>1</td><td>Train a policy in the best-guess simulator.</td><td>simulator</td><td class="muted">usual practice</td></tr>
+    <tr><td>2</td><td>Run the rule in that simulator: which parameter errors would be costly, and which are free.</td><td>simulator</td><td><b>tested in simulation</b></td></tr>
+    <tr><td>3</td><td>Measure the costly combination carefully on the robot, usually motor gain against the largest load. Skip the free one.</td><td>robot</td><td>follows from step 2</td></tr>
+    <tr><td>4</td><td>Fit the simulator to recordings. Different recordings and fitting methods give several candidate simulators.</td><td>both</td><td class="muted">usual practice</td></tr>
+    <tr><td>5</td><td>Choose the candidate whose joint torques balance best on the recorded motion, not the one that replays the motion best.</td><td>recordings</td><td>not tested</td></tr>
+    <tr><td>6</td><td>Retrain, randomizing the costly parameters, each on its own, starting with motor gain.</td><td>simulator</td><td><b>tested in simulation</b></td></tr>
+  </table>
+  </div>
+  <p class="muted">Step 5 follows from the rule: the rule's score of a simulator equals, to first order, its mean squared joint-torque mismatch on the task motion. It needs joint accelerations, which are noisy on hardware, and for a walking robot the ground forces. We have not tried it on real recordings.</p>
+</section>
+
+<section>
+  <h2>Questions we get</h2>
+  <h3>Does the rule depend on the policy?</h3>
+  <p>It takes the policy's own rollouts as input, so it is computed again for a new policy or task. Nothing in the argument depends on how the policy was trained, but we tested only PPO.</p>
+  <h3>Will every parameter ever be wrong by the same factor?</h3>
+  <p>Rarely exactly. The point is that any error splits into a free part and a costly part, and only the costly part hurts. If the gain is 15% too high and the mass 5% too high, that is roughly "everything 10% too high", which is free, plus "gain 5% up, mass 5% down", which is costly. Only the ratios between the terms matter, not their absolute values.</p>
+  <h3>Why not randomize everything?</h3>
+  <p>You can, and randomizing all four separately was the best setting we tried. The rule checks that the parameter that matters is on the list: the benchmark default leaves the gain out and gets 25% of the benefit. It also says to vary the parameters separately. Varying all four by one shared factor mostly varies the free direction and did worse than the default.</p>
+  <h3>Does it tell me how wide to randomize?</h3>
+  <p>No. It says which parameter is most sensitive, not how uncertain you are about it. The width has to come from the datasheet tolerance or from your own measurement.</p>
+  <h3>How is this different from classical control?</h3>
+  <p>That errors entering at the actuator are special is a classical idea, known as matched uncertainty. What is new here is using it to predict which simulator errors cost a learned policy its task, and testing that prediction with retrained policies.</p>
+</section>
+
+<details id="more">
+  <summary>Tests not on the poster</summary>
+
+  <section>
+    <h3>Actuator delay on the humanoid</h3>
+    <p>We added a delay between the commanded and the applied joint targets and asked whether the rule weighs a delay error correctly. The checks were fixed before any training. With a 20 ms delay the rule predicted that a delay error costs 0.086 of an equal gain error, below the 0.1 needed to measure it, so that run stopped with no verdict. We then set the delay to 40 ms, in a written amendment made before any perturbed simulator was evaluated, with every check unchanged. 40 ms is a slow actuator, chosen so that the delay matters.</p>
+    <div class="scroll">
+    <table>
+      <tr><th>Check (40 ms, 128 simulators, 76 retrained policies)</th><th class="n">Result</th><th>Verdict</th></tr>
+      <tr><td>Cost of a delay error against a gain error</td><td class="n">0.21 measured, 0.23 predicted</td><td><b>pass</b></td></tr>
+      <tr><td>Most costly direction, predicted against measured</td><td class="n">0.92 (0.80 to 0.96 on resampling)</td><td><b>pass</b></td></tr>
+      <tr><td>Ranking the simulators with the rule alone</td><td class="n">0.83 (equal weights: 0.51)</td><td><b>pass</b></td></tr>
+      <tr><td>Same ranking without the delay in the rule</td><td class="n">0.66</td><td>the delay adds</td></tr>
+      <tr><td>All four scaled together against gain alone</td><td class="n">−0.04 against 1.26</td><td><b>pass</b></td></tr>
+      <tr><td>Extra weight on the trunk, alone</td><td class="n">0.04</td><td>costs nothing here</td></tr>
+    </table>
+    </div>
+    <p class="muted">Two things do not fit, both noticed after the run. The fitted costs of a mass error and a damping error alone (1.31 and 0.01 of the gain's) are not the predicted 0.62 and 0.17. And the extra trunk weight, free on its own, appears in combination: the measured direction has −0.31 on it where the rule says −0.01. A heavier trunk loads the legs through the ground, which the rule does not see. That is what the boundary below says should happen, but no check was fixed for it in advance.</p>
+  </section>
+
+  <section>
+    <h3>Seven parameters on the hand-over</h3>
+    <p>Coulomb friction, actuator delay and a payload at the grippers were added to the four, with 156 perturbed simulators and 86 retrained policies.</p>
+    <div class="scroll">
+    <table>
+      <tr><th>Check</th><th class="n">Result</th><th>Verdict</th></tr>
+      <tr><td>Most costly direction, predicted against measured</td><td class="n">0.98</td><td><b>pass</b></td></tr>
+      <tr><td>Ranking the simulators with the rule alone</td><td class="n">0.73 (equal weights: 0.24)</td><td><b>pass</b></td></tr>
+      <tr><td>All five scaled together against gain alone</td><td class="n">−0.05 against 0.39</td><td><b>pass</b></td></tr>
+      <tr><td>Order of the single-parameter costs</td><td class="n">0.43 (pass line 0.75)</td><td>fail</td></tr>
+    </table>
+    </div>
+    <p class="muted">The failed check: only gain and damping have a measured cost that differs from zero. The three added errors cost too little on this slow task to be measured, which is what the rule predicts, so the run does not test how it weighs them.</p>
+  </section>
+
+  <section>
+    <h3>Is the free direction exact?</h3>
+    <p>In the physics engine, scaling gain, mass, damping, rotor inertia and Coulomb friction by one factor reproduces the motion to 2×10⁻¹⁶ rad. Scaling only the first four, with friction left alone, leaves 2×10⁻³ rad. Joint torque limits break it: on the arm, the scaled simulator differs by 0.18 rad when limits are on.</p>
+  </section>
+</details>
+
+<section>
+  <h2>Scope and limits</h2>
+  <ul>
+    <li><b>Simulation only.</b> One simulator plays the real robot. Nothing was run on hardware.</li>
+    <li><b>Matched errors only.</b> The rule covers actuator, joint and link parameters that act only through the actuated joints. It is confirmed for gain, mass, damping and rotor inertia, and for actuator delay at 40 ms. Contact and sensing errors are outside.</li>
+    <li><b>Direction and order, not size.</b> The rule predicts which errors matter and ranks them. It does not predict how much reward is lost.</li>
+    <li><b>PPO policies.</b> The argument does not depend on how the policy was trained, but only PPO was tested.</li>
+    <li><b>Scoring a calibration needs a known truth.</b> On a real robot the true parameters are unknown, so that use is a rehearsal in simulation for now.</li>
+    <li><b>One system separates the rule from the naive guess.</b> On the two walking robots and the arm, the two nearly coincide.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Related work</h2>
+  <p>Calibrating a physics model for legged robots: PACE (Bjelonic et al., 2025). Task-driven simulator adaptation: Dao &amp; Fern (2026). Task-relevant system identification in theory: Wagenmaker et al. (2021, 2023). Domain randomization: Peng et al. (2018). Simulation benchmark: MuJoCo Playground (Zakka et al., 2025).</p>
+</section>
+
+<footer>RPL 2026 · Group 18 · National Taiwan University. All results are from simulation (MuJoCo). This page covers the theory part of the project; the calibration results are under the <a href="../index.html">Calibration study</a> tab.</footer>
+
+</main>
+<script>
+// Rule's matrix W for the two-arm hand-over (step c of the method), order: mass, damping, rotor, gain.
+const W = [[4.5,-0.4,0.1,-4.4],[-0.4,13.1,-1.4,-13.3],[0.1,-1.4,0.2,1.3],[-4.4,-13.3,1.3,19.1]];
+const inputs = [...document.querySelectorAll('.sliders input')];
+const cost = x => x.reduce((s, xi, i) => s + xi * W[i].reduce((t, wij, j) => t + wij * x[j], 0), 0);
+const ref = cost([0, 0, 0, Math.log(1.2)]);
+function update() {
+  const x = [0, 0, 0, 0];
+  inputs.forEach(el => {
+    const v = +el.value; x[+el.dataset.k] = Math.log(1 + v / 100);
+    el.nextElementSibling.textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + '%';
+  });
+  const r = Math.max(0, cost(x)) / ref;
+  document.getElementById('costbar').style.width = Math.min(100, r * 25) + '%';
+  document.getElementById('costval').textContent = (r < 0.095 ? r.toFixed(2) : r.toFixed(1)) + '×';
+  document.getElementById('costnote').textContent =
+    r < 0.1 ? 'Close to the free direction: the torque terms stay in proportion.'
+    : r > 1.5 ? 'More costly than the gain error alone: the errors push the joint torque the same way.'
+    : 'Compared with a gain error of +20% on its own (1.0×).';
+}
+inputs.forEach(el => el.addEventListener('input', update));
+document.querySelectorAll('.presets button').forEach(b => b.addEventListener('click', () => {
+  const p = b.dataset.p.split(',').map(Number);      // gain, mass, damping, rotor
+  const byK = {3: p[0], 0: p[1], 1: p[2], 2: p[3]};
+  inputs.forEach(el => { el.value = byK[+el.dataset.k]; });
+  update();
+}));
+update();
+</script>
+</body>
+</html>

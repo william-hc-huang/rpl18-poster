@@ -59,6 +59,10 @@
   .scroll { overflow-x:auto; }
   .hint { display:none; }
   @media (max-width:760px) { .wide { overflow-x:auto; } .wide img { width:860px; max-width:none; } .hint { display:block; } }
+  .tabs { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 26px; }
+  .tab { display:inline-block; padding:7px 16px; border-radius:999px; border:1.5px solid #7FA7C2; color:#DDE6EE; text-decoration:none; font-weight:600; font-size:.98rem; }
+  .tab.active { background:#fff; border-color:#fff; color:var(--navy); }
+  .tab:hover { border-color:#fff; color:#fff; } .tab.active:hover { color:var(--navy); }
   footer { margin-top:40px; padding:24px 0 40px; border-top:1px solid var(--line); color:var(--gray); font-size:.92rem; }
 </style>
 </head>
@@ -66,6 +70,10 @@
 
 <header>
   <div class="wrap">
+    <nav class="tabs" aria-label="Posters">
+      <a class="tab active" href="index.html" aria-current="page">Calibration study</a>
+      <a class="tab" href="theory/index.html">Theory: which errors matter</a>
+    </nav>
     <h1>Better Fit, Worse Walking</h1>
     <p class="sub">Finding the physics a robot simulator is missing: a controlled sim-to-sim study on Unitree Go1 in MuJoCo</p>
     <p class="meta"><b>Allen Hung · Chinnakrit Kritsaneepaiboon · Mikhail Medvedev · Paul Huang · William Huang</b></p>
